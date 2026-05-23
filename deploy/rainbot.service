@@ -1,0 +1,22 @@
+[Unit]
+Description=Rainboids Discord bot
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/rainbot
+EnvironmentFile=/etc/rainbot/env
+Environment=NODE_ENV=production
+ExecStart=/usr/bin/node /opt/rainbot/dist/index.js
+Restart=on-failure
+RestartSec=5s
+User=rainbot
+Group=rainbot
+MemoryMax=256M
+ProtectSystem=strict
+PrivateTmp=true
+NoNewPrivileges=true
+
+[Install]
+WantedBy=multi-user.target

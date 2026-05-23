@@ -1,0 +1,40 @@
+services:
+  rainbot:
+    build:
+      context: .
+      dockerfile: deploy/Dockerfile
+    image: rainbot:latest
+    container_name: rainbot
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      NODE_ENV: production
+      # Listen on all interfaces *inside* the container; the port mapping below
+      # keeps it bound to localhost on the host. Behind nginx on a VPS, proxy to
+      # this port and set DASHBOARD_BASE_URL to your https URL in .env.
+      DASHBOARD_HOST: 0.0.0.0
+    ports:
+      # Host-side bind to 127.0.0.1 only, so the dashboard isn't exposed publicly.
+      - "127.0.0.1:${DASHBOARD_PORT:-3000}:${DASHBOARD_PORT:-3000}"
+    volumes:
+      # Persist dashboard edits (roles.json, welcome.md, settings.json).
+      - rainbot-data:/app/data
+    mem_limit: 256m
+    # The healthcheck below uses the optional health endpoint. It works as long
+    # as HEALTH_PORT is set in .env (default 9091). If you disable the endpoint,
+    # remove this block.
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - >-
+          fetch('http://127.0.0.1:' + (process.env.HEALTH_PORT || 9091) + '/health')
+          .then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+
+volumes:
+  rainbot-data:
